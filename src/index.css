@@ -1,0 +1,333 @@
+@import "tailwindcss";
+
+@theme {
+  --color-glass: rgba(255, 255, 255, 0.12);
+  --color-glass-hover: rgba(255, 255, 255, 0.18);
+  --color-glass-active: rgba(255, 255, 255, 0.24);
+  --color-glass-border: rgba(255, 255, 255, 0.28);
+  --color-glass-border-hover: rgba(255, 255, 255, 0.42);
+  --color-bg-primary: #121722;
+  --color-bg-secondary: #192030;
+  --color-bg-tertiary: #222b3e;
+  --color-text-primary: rgba(255, 255, 255, 0.97);
+  --color-text-secondary: rgba(255, 255, 255, 0.74);
+  --color-text-muted: rgba(255, 255, 255, 0.52);
+  --color-accent: #FA2D48;
+  --color-accent-hover: #FF3B56;
+  --color-accent-soft: rgba(250, 45, 72, 0.2);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: #121722;
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.36);
+  }
+}
+
+@layer components {
+  /* ==========================================================
+     Apple iOS 26 / visionOS / macOS Tahoe Liquid Glass System
+     ========================================================== */
+
+  /* Base translucent refractive surface */
+  .glass,
+  .liquid-glass {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.17) 0%,
+      rgba(255, 255, 255, 0.07) 52%,
+      rgba(255, 255, 255, 0.12) 100%
+    );
+    backdrop-filter: blur(36px) saturate(195%) brightness(1.04);
+    -webkit-backdrop-filter: blur(36px) saturate(195%) brightness(1.04);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.18),
+      0 2px 8px rgba(0, 0, 0, 0.10),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.50),
+      inset 1px 0 0.5px rgba(255, 255, 255, 0.20),
+      inset 0 -1px 0.5px rgba(255, 255, 255, 0.10);
+  }
+
+  /* Elevated sidebar, search bar & hero glass panels */
+  .glass-strong,
+  .liquid-glass-strong {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.09) 55%,
+      rgba(255, 255, 255, 0.15) 100%
+    );
+    backdrop-filter: blur(52px) saturate(210%) brightness(1.06);
+    -webkit-backdrop-filter: blur(52px) saturate(210%) brightness(1.06);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow:
+      0 22px 54px rgba(0, 0, 0, 0.24),
+      0 4px 14px rgba(0, 0, 0, 0.12),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.58),
+      inset 1px 0 0.5px rgba(255, 255, 255, 0.26),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.14);
+  }
+
+  /* Floating Now Playing Dock & Modal Sheets — truly translucent! */
+  .glass-player,
+  .liquid-glass-dock {
+    background: linear-gradient(
+      140deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.11) 50%,
+      rgba(255, 255, 255, 0.18) 100%
+    );
+    backdrop-filter: blur(64px) saturate(220%) brightness(1.05);
+    -webkit-backdrop-filter: blur(64px) saturate(220%) brightness(1.05);
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    box-shadow:
+      0 26px 68px rgba(0, 0, 0, 0.34),
+      0 8px 22px rgba(0, 0, 0, 0.18),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+      inset 1px 0 1px rgba(255, 255, 255, 0.28),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.15);
+  }
+
+  /* Interactive media cards with specular hover lift */
+  .glass-card,
+  .liquid-card {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.06) 60%,
+      rgba(255, 255, 255, 0.11) 100%
+    );
+    backdrop-filter: blur(30px) saturate(190%);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.14),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.44);
+  }
+
+  .glass-card:hover,
+  .liquid-card:hover {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.25) 0%,
+      rgba(255, 255, 255, 0.12) 60%,
+      rgba(255, 255, 255, 0.18) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.42);
+    transform: translateY(-3px) scale(1.01);
+    box-shadow:
+      0 18px 40px rgba(0, 0, 0, 0.24),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.62);
+  }
+
+  /* Liquid Glass Interactive Pill Buttons */
+  .liquid-pill {
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.12),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.45);
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .liquid-pill:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.44);
+    transform: translateY(-1px);
+  }
+
+  .liquid-pill-primary {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 246, 250, 0.88) 100%);
+    color: #111318;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.20),
+      inset 0 1px 0 rgba(255, 255, 255, 1);
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .liquid-pill-primary:hover {
+    background: #ffffff;
+    transform: translateY(-1px) scale(1.015);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  }
+
+  .liquid-pill-coral {
+    background: linear-gradient(180deg, #FF4760 0%, #FA2D48 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    box-shadow:
+      0 8px 24px rgba(250, 45, 72, 0.36),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.52);
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .liquid-pill-coral:hover {
+    background: linear-gradient(180deg, #FF5970 0%, #FF334E 100%);
+    transform: translateY(-1px) scale(1.015);
+    box-shadow:
+      0 12px 28px rgba(250, 45, 72, 0.46),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.65);
+  }
+
+  .squircle {
+    border-radius: 22px;
+  }
+
+  .squircle-sm {
+    border-radius: 14px;
+  }
+
+  .squircle-lg {
+    border-radius: 28px;
+  }
+
+  .text-apple-shine {
+    background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.78) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Apple Liquid Progress Bar */
+  .progress-track {
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    height: 5px;
+    cursor: pointer;
+    transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  .progress-track:hover {
+    height: 7px;
+  }
+
+  .progress-fill {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0%, #ffffff 100%);
+    border-radius: 999px;
+    height: 100%;
+    position: relative;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
+    transition: width 0.15s linear;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: -6px;
+    top: 50%;
+    transform: translateY(-50%) scale(0);
+    width: 13px;
+    height: 13px;
+    background: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .progress-track:hover .progress-fill::after {
+    transform: translateY(-50%) scale(1);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  @keyframes wave {
+    0%, 100% { height: 5px; }
+    50% { height: 18px; }
+  }
+
+  .voice-wave-1 { animation: wave 0.9s ease-in-out infinite; }
+  .voice-wave-2 { animation: wave 0.9s ease-in-out infinite 0.12s; }
+  .voice-wave-3 { animation: wave 0.9s ease-in-out infinite 0.24s; }
+  .voice-wave-4 { animation: wave 0.9s ease-in-out infinite 0.36s; }
+  .voice-wave-5 { animation: wave 0.9s ease-in-out infinite 0.48s; }
+
+  @keyframes slowFloat {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(18px, -14px, 0) scale(1.04); }
+  }
+
+  .ambient-orb {
+    animation: slowFloat 18s ease-in-out infinite;
+  }
+
+  .page-transition {
+    animation: appleFadeIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes appleFadeIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.995); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+}
+
+/* Transparent green liquid glass dock (bottom music player) */
+.green-glass-dock {
+  background: linear-gradient(
+    140deg,
+    rgba(52, 211, 153, 0.34) 0%,
+    rgba(16, 185, 129, 0.16) 50%,
+    rgba(110, 231, 183, 0.26) 100%
+  );
+  backdrop-filter: blur(64px) saturate(200%) brightness(1.05);
+  -webkit-backdrop-filter: blur(64px) saturate(200%) brightness(1.05);
+  border: 1px solid rgba(167, 243, 208, 0.42);
+  box-shadow:
+    0 26px 68px rgba(0, 0, 0, 0.3),
+    0 8px 22px rgba(16, 185, 129, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
