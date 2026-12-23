@@ -1,0 +1,975 @@
+diff --git a/index.html b/index.html
+index 0b47846..2e00123 100644
+--- a/index.html
++++ b/index.html
+@@ -6,6 +6,7 @@
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+     <meta name="referrer" content="strict-origin-when-cross-origin" />
+     <meta name="theme-color" content="#131824" />
++    <style>body { background: #121722 }</style>
+     <title>Muci — Liquid Glass YouTube Music</title>
+   </head>
+   <body>
+diff --git a/src/components/adblock/AdBlocker.tsx b/src/components/adblock/AdBlocker.tsx
+index 80cd0f0..9785edc 100644
+--- a/src/components/adblock/AdBlocker.tsx
++++ b/src/components/adblock/AdBlocker.tsx
+@@ -1,4 +1,5 @@
+ import { useState } from 'react';
++import { createPortal } from 'react-dom';
+ import { ShieldCheck, ShieldOff, X, Zap, Clock, Database, CheckCircle2 } from 'lucide-react';
+ import { AdBlockService, type AdBlockStatus } from '../../services/AdBlockService';
+ 
+@@ -43,7 +44,7 @@ export default function AdBlocker({ compact = false }: AdBlockerProps) {
+         </span>
+       </button>
+ 
+-      {open && (
++      {open && createPortal(
+         <div
+           className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+           onClick={() => setOpen(false)}
+@@ -140,7 +141,8 @@ export default function AdBlocker({ compact = false }: AdBlockerProps) {
+               </div>
+             </div>
+           </div>
+-        </div>
++        </div>,
++        document.body
+       )}
+     </>
+   );
+diff --git a/src/components/layout/Layout.tsx b/src/components/layout/Layout.tsx
+index 8838fb7..c2d1a97 100644
+--- a/src/components/layout/Layout.tsx
++++ b/src/components/layout/Layout.tsx
+@@ -132,7 +132,7 @@ function MobileNav() {
+   ];
+ 
+   return (
+-    <div className="md:hidden fixed bottom-28 left-3 right-3 z-40 liquid-glass-dock rounded-full p-1.5 flex justify-around">
++    <div className="md:hidden fixed bottom-[8.25rem] left-3 right-3 z-40 liquid-glass-dock rounded-full p-1.5 flex justify-around">
+       {items.map(item => (
+         <button
+           key={item.id}
+@@ -140,7 +140,7 @@ function MobileNav() {
+             if (item.id === 'playlists') openPlaylist(null);
+             setCurrentPage(item.id);
+           }}
+-          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
++          className={`px-2 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+             currentPage === item.id
+               ? 'bg-white text-[#111318] shadow'
+               : 'text-white/80 hover:text-white'
+diff --git a/src/components/layout/Sidebar.tsx b/src/components/layout/Sidebar.tsx
+index 82350bb..c32cf5c 100644
+--- a/src/components/layout/Sidebar.tsx
++++ b/src/components/layout/Sidebar.tsx
+@@ -26,7 +26,7 @@ export default function Sidebar() {
+   const { currentPage, setCurrentPage, playlists, openPlaylist, selectedPlaylistId } = usePlayer();
+ 
+   return (
+-    <aside className="hidden md:flex flex-col w-64 h-[calc(100vh-116px)] liquid-glass-strong rounded-[28px] p-4 fixed left-4 top-4 z-40 overflow-y-auto no-scrollbar">
++    <aside className="hidden md:flex flex-col w-64 h-[calc(100vh-150px)] liquid-glass-strong rounded-[28px] p-4 fixed left-4 top-4 z-40 overflow-y-auto no-scrollbar">
+       {/* Muci Brand Header */}
+       <div className="flex items-center gap-3 mb-6 px-2 pt-1">
+         <div
+@@ -87,7 +87,7 @@ export default function Sidebar() {
+       </div>
+ 
+       {/* Preloaded YouTube Playlists Quick Access in Sidebar */}
+-      <div className="flex-1 min-h-0 border-t border-white/18 pt-3.5">
++      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar border-t border-white/18 pt-3.5">
+         <div className="flex items-center justify-between px-3 mb-2">
+           <p className="text-[10px] font-semibold uppercase tracking-wider text-white/55">
+             Preloaded Mixes
+diff --git a/src/components/lyrics/LyricsPanel.tsx b/src/components/lyrics/LyricsPanel.tsx
+index 70511ee..f9b36cf 100644
+--- a/src/components/lyrics/LyricsPanel.tsx
++++ b/src/components/lyrics/LyricsPanel.tsx
+@@ -1,4 +1,5 @@
+ import { useState, useRef, useEffect } from 'react';
++import { createPortal } from 'react-dom';
+ import { X, Music, Type } from 'lucide-react';
+ import { usePlayer } from '../../context/PlayerContext';
+ import { LyricsService } from '../../services/LyricsService';
+@@ -45,10 +46,8 @@ export default function LyricsPanel() {
+   const [open, setOpen] = useState(false);
+   const activeLineRef = useRef<HTMLParagraphElement | null>(null);
+ 
+-  if (!currentSong) return null;
+-
+-  const rawLyrics = LyricsService.getLyrics(currentSong.title, currentSong.artist);
+-  const timedLines = parseTimedLyrics(rawLyrics, duration || currentSong.duration || 220);
++  const rawLyrics = currentSong ? LyricsService.getLyrics(currentSong.title, currentSong.artist) : '';
++  const timedLines = parseTimedLyrics(rawLyrics, duration || currentSong?.duration || 220);
+ 
+   // Find current active line
+   const activeIndex = timedLines.reduce((acc, line, i) => {
+@@ -63,6 +62,8 @@ export default function LyricsPanel() {
+     }
+   }, [activeIndex, open]);
+ 
++  if (!currentSong) return null;
++
+   const handleLineClick = (line: LyricLine) => {
+     if (line.type === 'lyric' && line.startTime > 0) {
+       seekTo(Math.floor(line.startTime));
+@@ -83,7 +84,7 @@ export default function LyricsPanel() {
+       </button>
+ 
+       {/* Lyrics Overlay */}
+-      {open && (
++      {open && createPortal(
+         <div className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-6">
+           <div className="absolute inset-0 bg-black/85 backdrop-blur-3xl" onClick={() => setOpen(false)} />
+ 
+@@ -193,7 +194,8 @@ export default function LyricsPanel() {
+               </div>
+             </div>
+           </div>
+-        </div>
++        </div>,
++        document.body
+       )}
+     </>
+   );
+diff --git a/src/components/player/FloatingPlayer.tsx b/src/components/player/FloatingPlayer.tsx
+index 2dea0b2..cd50641 100644
+--- a/src/components/player/FloatingPlayer.tsx
++++ b/src/components/player/FloatingPlayer.tsx
+@@ -48,7 +48,7 @@ export default function FloatingPlayer() {
+   return (
+     <>
+       <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-4xl">
+-        <div className="liquid-glass-dock rounded-[22px] px-5 py-4">
++        <div className="liquid-glass-dock rounded-[22px] px-3.5 sm:px-5 py-4">
+           {/* Progress bar */}
+           <div
+             className="h-1 rounded-full bg-white/10 mb-4 cursor-pointer group relative"
+@@ -63,10 +63,10 @@ export default function FloatingPlayer() {
+             </div>
+           </div>
+ 
+-          <div className="flex items-center gap-4">
++          <div className="flex items-center gap-2 sm:gap-4">
+             {/* Song Info */}
+-            <div className="flex items-center gap-3.5 flex-1 min-w-0">
+-              <img src={currentSong.artwork} alt="" className="w-13 h-13 rounded-2xl object-cover shadow-xl flex-shrink-0" style={{ width: 52, height: 52 }} />
++            <div className="flex items-center gap-2.5 sm:gap-3.5 flex-1 min-w-0">
++              <img src={currentSong.artwork} alt="" className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover shadow-xl flex-shrink-0" />
+               <div className="min-w-0">
+                 <p className="text-[15px] font-semibold text-white truncate">{currentSong.title}</p>
+                 <p className="text-sm text-white/55 truncate">{currentSong.artist}</p>
+@@ -77,7 +77,7 @@ export default function FloatingPlayer() {
+             </div>
+ 
+             {/* Controls */}
+-            <div className="flex items-center gap-1.5">
++            <div className="flex items-center gap-0.5 sm:gap-1.5">
+               <button onClick={toggleShuffle} className={`hidden sm:flex w-9 h-9 rounded-full items-center justify-center transition-colors ${shuffle ? 'text-[#FA2D48] bg-[#FA2D48]/15' : 'text-white/40 hover:text-white hover:bg-white/10'}`}>
+                 <Shuffle className="w-4 h-4" />
+               </button>
+@@ -96,7 +96,7 @@ export default function FloatingPlayer() {
+             </div>
+ 
+             {/* Time + Volume + Extras */}
+-            <div className="flex items-center gap-3 flex-1 justify-end">
++            <div className="flex items-center gap-3 sm:flex-1 justify-end">
+               <span className="text-[11px] text-white/40 font-medium tabular-nums hidden sm:block">
+                 {MusicService.formatDuration(progress)} / {MusicService.formatDuration(duration || currentSong.duration)}
+               </span>
+diff --git a/src/components/ui/ApiKeyModal.tsx b/src/components/ui/ApiKeyModal.tsx
+index 561026a..07d24f3 100644
+--- a/src/components/ui/ApiKeyModal.tsx
++++ b/src/components/ui/ApiKeyModal.tsx
+@@ -1,4 +1,5 @@
+ import { useState } from 'react';
++import { createPortal } from 'react-dom';
+ import { Key, X, Check } from 'lucide-react';
+ import { YouTubeService } from '../../services/YouTubeService';
+ 
+@@ -24,7 +25,7 @@ export default function ApiKeyModal({ open, onClose }: ApiKeyModalProps) {
+     }
+   };
+ 
+-  return (
++  return createPortal(
+     <div
+       className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+       onClick={onClose}
+@@ -87,6 +88,7 @@ export default function ApiKeyModal({ open, onClose }: ApiKeyModalProps) {
+           </button>
+         </div>
+       </div>
+-    </div>
++    </div>,
++    document.body
+   );
+ }
+diff --git a/src/components/voice/VoiceAssistant.tsx b/src/components/voice/VoiceAssistant.tsx
+index ee20f6d..80595ec 100644
+--- a/src/components/voice/VoiceAssistant.tsx
++++ b/src/components/voice/VoiceAssistant.tsx
+@@ -1,4 +1,5 @@
+ import { useState, useRef, useCallback } from 'react';
++import { createPortal } from 'react-dom';
+ import { Mic, X, Sparkles, Search, Volume2, VolumeX, SkipForward, SkipBack, Pause, Play, Shuffle } from 'lucide-react';
+ import { usePlayer } from '../../context/PlayerContext';
+ import { VoiceService, type VoiceCommand } from '../../services/VoiceService';
+@@ -21,16 +22,22 @@ export default function VoiceAssistant({ compact = false }: VoiceAssistantProps)
+   const [recognizedCommand, setRecognizedCommand] = useState<VoiceCommand | null>(null);
+   const recognitionRef = useRef<ReturnType<typeof VoiceService.createRecognition> | null>(null);
+   const autoCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
++  const heardRef = useRef(false);
+ 
+-  const closeAndReset = useCallback(() => {
++  const stopListening = useCallback(() => {
++    recognitionRef.current = null;
+     VoiceService.stopListening();
++  }, []);
++
++  const closeAndReset = useCallback(() => {
++    stopListening();
+     setOpen(false);
+     setVoiceState('idle');
+     setTranscript('');
+     setErrorMsg('');
+     setRecognizedCommand(null);
+     if (autoCloseTimer.current) clearTimeout(autoCloseTimer.current);
+-  }, [setVoiceState]);
++  }, [setVoiceState, stopListening]);
+ 
+   const executeCommand = useCallback((command: VoiceCommand) => {
+     setRecognizedCommand(command);
+@@ -84,12 +91,14 @@ export default function VoiceAssistant({ compact = false }: VoiceAssistantProps)
+     setTranscript('');
+     setRecognizedCommand(null);
+     setVoiceState('listening');
++    heardRef.current = false;
+ 
+     const recognition = VoiceService.createRecognition(
+       // onResult
+       (text, isFinal) => {
+         setTranscript(text);
+-        if (isFinal && text.trim()) {
++        if (isFinal && text.trim() && !heardRef.current) {
++          heardRef.current = true;
+           setVoiceState('processing');
+           const command = VoiceService.parseCommand(text);
+           setTimeout(() => executeCommand(command), 400);
+@@ -97,13 +106,14 @@ export default function VoiceAssistant({ compact = false }: VoiceAssistantProps)
+       },
+       // onError
+       (error) => {
++        heardRef.current = true;
+         setErrorMsg(error);
+         setVoiceState('idle');
+       },
+       // onEnd
+       () => {
+-        // If still in listening state and no transcript, user didn't speak
+-        if (voiceState === 'listening' && !transcript) {
++        // Ended without a final result, an error or being stopped by the user
++        if (!heardRef.current && recognitionRef.current === recognition) {
+           setErrorMsg('Kuch suna nahi — dobara try karo!');
+           setVoiceState('idle');
+         }
+@@ -127,7 +137,7 @@ export default function VoiceAssistant({ compact = false }: VoiceAssistantProps)
+         setVoiceState('idle');
+       }
+     }
+-  }, [voiceState, transcript, setVoiceState, executeCommand]);
++  }, [setVoiceState, executeCommand]);
+ 
+   const getResponseText = (): string => {
+     if (!recognizedCommand) return '';
+@@ -196,7 +206,7 @@ export default function VoiceAssistant({ compact = false }: VoiceAssistantProps)
+         <span className="hidden lg:inline">Voice</span>
+       </button>
+ 
+-      {open && (
++      {open && createPortal(
+         <div
+           className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+           onClick={closeAndReset}
+@@ -220,7 +230,7 @@ export default function VoiceAssistant({ compact = false }: VoiceAssistantProps)
+                   if (voiceState === 'idle') {
+                     startListening();
+                   } else if (voiceState === 'listening') {
+-                    VoiceService.stopListening();
++                    stopListening();
+                     setVoiceState('idle');
+                   }
+                 }}
+@@ -339,7 +349,8 @@ export default function VoiceAssistant({ compact = false }: VoiceAssistantProps)
+               )}
+             </div>
+           </div>
+-        </div>
++        </div>,
++        document.body
+       )}
+     </>
+   );
+diff --git a/src/components/youtube/YouTubeAudioEngine.tsx b/src/components/youtube/YouTubeAudioEngine.tsx
+index 8917878..d287a3c 100644
+--- a/src/components/youtube/YouTubeAudioEngine.tsx
++++ b/src/components/youtube/YouTubeAudioEngine.tsx
+@@ -1,4 +1,4 @@
+-import { useEffect, useRef, useState } from 'react';
++import { useEffect, useRef } from 'react';
+ import { Maximize2, Minimize2, Eye, EyeOff } from 'lucide-react';
+ import { usePlayer } from '../../context/PlayerContext';
+ import { YouTubeService } from '../../services/YouTubeService';
+@@ -34,6 +34,7 @@ declare global {
+             onReady?: (e: { target: YTPlayerInstance }) => void;
+             onStateChange?: (e: { data: number; target: YTPlayerInstance }) => void;
+             onError?: (e: { data: number }) => void;
++            onAutoplayBlocked?: () => void;
+           };
+         }
+       ) => YTPlayerInstance;
+@@ -42,7 +43,8 @@ declare global {
+   }
+ }
+ 
+-type ViewMode = 'pip' | 'hidden' | 'theater';
++// Stop after this many tracks in a row fail to play, instead of skipping forever
++const MAX_FAILED_TRACKS = 5;
+ 
+ export default function YouTubeAudioEngine() {
+   const {
+@@ -52,8 +54,12 @@ export default function YouTubeAudioEngine() {
+     setProgress,
+     setDuration,
+     nextSong,
++    songEnded,
++    setPlayerStateDirect,
+     registerSeekHandler,
+     replaceCurrentYoutubeId,
++    videoPipMode: viewMode,
++    setVideoPipMode: setViewMode,
+   } = usePlayer();
+ 
+   // KEY: hostRef is ALWAYS mounted — never conditionally rendered
+@@ -64,13 +70,36 @@ export default function YouTubeAudioEngine() {
+ 
+   const currentSongRef = useRef(currentSong);
+   const nextSongRef = useRef(nextSong);
++  const songEndedRef = useRef(songEnded);
++  const playerStateRef = useRef(playerState);
++  const volumeRef = useRef(volume);
+   currentSongRef.current = currentSong;
+   nextSongRef.current = nextSong;
++  songEndedRef.current = songEnded;
++  playerStateRef.current = playerState;
++  volumeRef.current = volume;
+ 
+   const loadedIdRef = useRef<string | null>(null);
+-  const isLoadingRef = useRef(false);
++  // True from loadVideoById until the video really starts
++  const isStartingRef = useRef(false);
++  const failedTracksRef = useRef(0);
+ 
+-  const [viewMode, setViewMode] = useState<ViewMode>('pip');
++  const applyVolume = (player: YTPlayerInstance, value: number) => {
++    player.setVolume(value);
++    if (value === 0) player.mute();
++    else player.unMute();
++  };
++
++  const loadTrack = (player: YTPlayerInstance, videoId: string, play: boolean) => {
++    loadedIdRef.current = videoId;
++    isStartingRef.current = play;
++    if (play) {
++      AdBlockService.incrementBlocked();
++      player.loadVideoById(videoId);
++    } else {
++      player.cueVideoById(videoId);
++    }
++  };
+ 
+   // ============================
+   // 1. Create YouTube Player (once — never destroyed)
+@@ -94,12 +123,16 @@ export default function YouTubeAudioEngine() {
+           origin: window.location.origin,
+         },
+         events: {
+-          onReady: () => {
++          onReady: ({ target }) => {
+             isReadyRef.current = true;
++            applyVolume(target, volumeRef.current);
++            // Load whatever is selected by now, otherwise Play has nothing to start
++            const videoId = currentSongRef.current?.youtubeId;
++            if (videoId) loadTrack(target, videoId, playerStateRef.current === 'playing');
+           },
+           onStateChange: (event) => {
+             if (event.data === 0) {
+-              nextSongRef.current();
++              songEndedRef.current();
+               return;
+             }
+             if (event.data === 1 || event.data === 3) {
+@@ -108,16 +141,44 @@ export default function YouTubeAudioEngine() {
+                 if (dur > 0) setDuration(Math.floor(dur));
+               } catch { /* */ }
+             }
+-            if (event.data === 1) isLoadingRef.current = false;
++            // Keep Muci's buttons in step with the controls inside the YouTube frame
++            if (event.data === 1) {
++              const wasStarting = isStartingRef.current;
++              isStartingRef.current = false;
++              failedTracksRef.current = 0;
++              if (wasStarting && playerStateRef.current === 'paused') {
++                event.target.pauseVideo(); // paused while the video was still loading
++              } else {
++                setPlayerStateDirect('playing');
++              }
++            }
++            if (event.data === 2 && !isStartingRef.current) setPlayerStateDirect('paused');
++          },
++          onAutoplayBlocked: () => {
++            isStartingRef.current = false;
++            setPlayerStateDirect('paused');
+           },
+           onError: async () => {
+-            isLoadingRef.current = false;
++            isStartingRef.current = false;
++            loadedIdRef.current = null; // pressing Play again retries
+             const song = currentSongRef.current;
+             if (!song) return;
+             if (!retriedIdsRef.current.has(song.id)) {
+               retriedIdsRef.current.add(song.id);
+               const replacement = await YouTubeService.findEmbeddableReplacement(song);
+-              if (replacement) replaceCurrentYoutubeId(replacement);
++              if (currentSongRef.current?.id !== song.id) return; // user moved on meanwhile
++              if (replacement) {
++                replaceCurrentYoutubeId(replacement);
++                return;
++              }
++            }
++            if (playerStateRef.current !== 'playing') return;
++            failedTracksRef.current += 1;
++            if (failedTracksRef.current >= MAX_FAILED_TRACKS) {
++              failedTracksRef.current = 0;
++              setPlayerStateDirect('paused');
++            } else {
++              nextSongRef.current();
+             }
+           },
+         },
+@@ -141,7 +202,10 @@ export default function YouTubeAudioEngine() {
+ 
+     registerSeekHandler((seconds: number) => {
+       if (playerRef.current && isReadyRef.current) {
+-        try { playerRef.current.seekTo(seconds, true); } catch { /* */ }
++        try {
++          playerRef.current.seekTo(seconds, true);
++          if (playerStateRef.current === 'playing') playerRef.current.playVideo();
++        } catch { /* */ }
+       }
+     });
+ 
+@@ -164,49 +228,32 @@ export default function YouTubeAudioEngine() {
+   }, []);
+ 
+   // ============================
+-  // 2. Song changed → loadVideoById
++  // 2. Song or play/pause changed → bring the YouTube player in line
+   // ============================
+   useEffect(() => {
+-    const vid = currentSong?.youtubeId;
+-    if (!vid || !playerRef.current || !isReadyRef.current) return;
+-    if (loadedIdRef.current === vid) return;
+-
+-    isLoadingRef.current = true;
+-    loadedIdRef.current = vid;
+-    AdBlockService.incrementBlocked();
++    const player = playerRef.current;
++    if (!player || !isReadyRef.current) return;
++    const videoId = currentSong?.youtubeId;
+ 
+     try {
+-      playerRef.current.loadVideoById(vid);
+-    } catch {
+-      setTimeout(() => {
+-        try { playerRef.current?.loadVideoById(vid); } catch { /* */ }
+-      }, 300);
+-    }
+-  }, [currentSong?.youtubeId]);
+-
+-  // ============================
+-  // 3. Pause/Resume on same song
+-  // ============================
+-  useEffect(() => {
+-    if (!playerRef.current || !isReadyRef.current || isLoadingRef.current) return;
+-    const vid = currentSong?.youtubeId;
+-    if (!vid || loadedIdRef.current !== vid) return;
+-
+-    try {
+-      const ytState = playerRef.current.getPlayerState?.();
+-      if (playerState === 'paused' && ytState === 1) playerRef.current.pauseVideo();
+-      else if (playerState === 'playing' && ytState === 2) playerRef.current.playVideo();
++      if (videoId && loadedIdRef.current !== videoId) {
++        loadTrack(player, videoId, playerState === 'playing');
++        return;
++      }
++      const ytState = player.getPlayerState();
++      const ytActive = ytState === 1 || ytState === 3;
++      if (videoId && playerState === 'playing' && !ytActive) player.playVideo();
++      else if ((!videoId || playerState !== 'playing') && ytActive) player.pauseVideo();
+     } catch { /* */ }
+-  }, [playerState, currentSong?.youtubeId]);
++  }, [currentSong?.youtubeId, playerState]);
+ 
+   // ============================
+-  // 4. Volume
++  // 3. Volume
+   // ============================
+   useEffect(() => {
+     if (!playerRef.current || !isReadyRef.current) return;
+     try {
+-      playerRef.current.setVolume(volume);
+-      volume === 0 ? playerRef.current.mute() : playerRef.current.unMute();
++      applyVolume(playerRef.current, volume);
+     } catch { /* */ }
+   }, [volume]);
+ 
+@@ -228,16 +275,18 @@ export default function YouTubeAudioEngine() {
+       ? ''
+       : viewMode === 'theater'
+       ? 'fixed inset-0 z-[90] flex items-center justify-center p-4 sm:p-8 bg-black/70 backdrop-blur-2xl'
+-      : 'fixed bottom-28 right-4 sm:right-5 z-[60] w-[220px] sm:w-[280px]';
++      : 'fixed bottom-[11.5rem] md:bottom-[8.25rem] right-4 sm:right-5 z-[60] w-[220px] sm:w-[280px]';
+ 
+   return (
+     <>
+-      {/* Theater overlay click-to-close */}
+-      {viewMode === 'theater' && (
+-        <div className="fixed inset-0 z-[89] bg-black/70 backdrop-blur-2xl" onClick={() => setViewMode('pip')} />
+-      )}
+-
+-      <div className={wrapperClass} style={wrapperStyle}>
++      <div
++        className={wrapperClass}
++        style={wrapperStyle}
++        onClick={e => {
++          // Theater backdrop click-to-close
++          if (viewMode === 'theater' && e.target === e.currentTarget) setViewMode('pip');
++        }}
++      >
+         <div
+           className={
+             viewMode === 'theater'
+@@ -284,7 +333,7 @@ export default function YouTubeAudioEngine() {
+       {viewMode === 'hidden' && (
+         <button
+           onClick={() => setViewMode('pip')}
+-          className="fixed bottom-28 right-4 z-[60] w-10 h-10 rounded-full liquid-glass-dock flex items-center justify-center text-white/60 hover:text-white"
++          className="fixed bottom-[11.5rem] md:bottom-[8.25rem] right-4 z-[60] w-10 h-10 rounded-full liquid-glass-dock flex items-center justify-center text-white/60 hover:text-white"
+           title="Show Video"
+         >
+           <Eye className="w-4 h-4" />
+diff --git a/src/components/youtube/YouTubeSearch.tsx b/src/components/youtube/YouTubeSearch.tsx
+index db921c7..9768efb 100644
+--- a/src/components/youtube/YouTubeSearch.tsx
++++ b/src/components/youtube/YouTubeSearch.tsx
+@@ -1,4 +1,4 @@
+-import { useState, useEffect } from 'react';
++import { useState, useEffect, useRef } from 'react';
+ import { Play, Pause, Loader2, ListPlus, Tv, Heart, Check } from 'lucide-react';
+ import { YouTubeService } from '../../services/YouTubeService';
+ import { usePlayer } from '../../context/PlayerContext';
+@@ -31,19 +31,24 @@ export default function YouTubeSearch({ query, triggerCount = 0 }: YouTubeSearch
+   const [loading, setLoading] = useState(false);
+   const [searchedQuery, setSearchedQuery] = useState('');
+   const [queuedId, setQueuedId] = useState<string | null>(null);
++  const [offline, setOffline] = useState(false);
++  const latestRequestRef = useRef(0);
+ 
+   const executeSearch = async (q: string) => {
+     const trimmed = q.trim();
+     if (!trimmed) return;
++    const request = ++latestRequestRef.current;
+     setLoading(true);
+     setSearchedQuery(trimmed);
+     try {
+       const results = await YouTubeService.search(trimmed, 16);
++      if (request !== latestRequestRef.current) return; // a newer search has started
+       setSongs(results.songs);
++      setOffline(Boolean(results.fromFallback));
+     } catch {
+-      setSongs([]);
++      if (request === latestRequestRef.current) setSongs([]);
+     } finally {
+-      setLoading(false);
++      if (request === latestRequestRef.current) setLoading(false);
+     }
+   };
+ 
+@@ -93,6 +98,13 @@ export default function YouTubeSearch({ query, triggerCount = 0 }: YouTubeSearch
+         </div>
+       )}
+ 
++      {!loading && offline && songs.length > 0 && (
++        <p className="liquid-glass rounded-2xl px-4 py-3 text-xs text-white/85">
++          Live YouTube search is not available right now, so these are songs saved in Muci. You can
++          add your own YouTube API key in Settings.
++        </p>
++      )}
++
+       {!loading && songs.length > 0 && (
+         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+           {songs.map(song => {
+diff --git a/src/context/PlayerContext.tsx b/src/context/PlayerContext.tsx
+index 96e6fed..d0c517f 100644
+--- a/src/context/PlayerContext.tsx
++++ b/src/context/PlayerContext.tsx
+@@ -74,6 +74,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+   const [equalizer, setEqualizer] = useState({ bass: 58, mid: 52, treble: 56, clarity: 64 });
+   const [favorites, setFavorites] = useState<string[]>(() => {
+     try {
++      MusicService.restoreFavoriteSongs();
+       const raw = localStorage.getItem(FAV_KEY);
+       return raw
+         ? JSON.parse(raw)
+@@ -84,13 +85,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+   });
+ 
+   const seekHandlerRef = useRef<((seconds: number) => void) | null>(null);
+-  const nextSongRef = useRef<() => void>(() => {});
++  const songEndedRef = useRef<() => void>(() => {});
+   const fallbackTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+ 
+   // Persist favorites
+   useEffect(() => {
+     try {
+       localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
++      MusicService.saveFavoriteSongs(favorites);
+     } catch {
+       // ignore
+     }
+@@ -111,7 +113,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+       fallbackTimerRef.current = setInterval(() => {
+         setProgress(prev => {
+           if (prev >= (duration || currentSong.duration)) {
+-            setTimeout(() => nextSongRef.current(), 0);
++            setTimeout(() => songEndedRef.current(), 0);
+             return 0;
+           }
+           return prev + 1;
+@@ -182,14 +184,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+ 
+   const appendSongsToPlaylist = (playlistId: string, songs: Song[]) => {
+     MusicService.registerSongs(songs);
+-    setPlaylists(prev =>
+-      prev.map(pl => {
++    setPlaylists(prev => {
++      const updated = prev.map(pl => {
+         if (pl.id !== playlistId) return pl;
+         const existingIds = new Set(pl.songs.map(s => s.id));
+         const fresh = songs.filter(s => !existingIds.has(s.id));
+         return { ...pl, songs: [...pl.songs, ...fresh] };
+-      })
+-    );
++      });
++      persistCustomPlaylists(updated);
++      return updated;
++    });
+   };
+ 
+   const playSong = (song: Song, newQueue?: Song[]) => {
+@@ -211,9 +215,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+         return nextQ;
+       });
+     }
+-    setCurrentSong(song);
+-    setDuration(song.duration || 220);
+-    setProgress(0);
++    // Already loaded in the player: just resume it, keeping its position
++    if (currentSong?.id !== song.id) {
++      setCurrentSong(song);
++      setDuration(song.duration || 220);
++      setProgress(0);
++    }
+     setPlayerState('playing');
+ 
+     // Track in Recently Played
+@@ -244,21 +251,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+     setPlayerState(prev => (prev === 'playing' ? 'paused' : 'playing'));
+   };
+ 
+-  const handleNext = () => {
++  const replayCurrent = () => {
++    seekTo(0);
++    setPlayerState('playing');
++  };
++
++  const nextSong = () => {
+     if (queue.length === 0) return;
+-    if (repeat === 'one' && currentSong) {
+-      seekTo(0);
+-      setPlayerState('playing');
+-      return;
+-    }
+-    let nextIdx: number;
++    let nextIdx = (queueIndex + 1) % queue.length;
+     if (shuffle && queue.length > 1) {
+-      nextIdx = Math.floor(Math.random() * queue.length);
+-    } else {
+-      nextIdx = (queueIndex + 1) % queue.length;
++      // Any track except the one that is playing now
++      nextIdx = Math.floor(Math.random() * (queue.length - 1));
++      if (nextIdx >= queueIndex) nextIdx += 1;
+     }
+     const nextTrack = queue[nextIdx];
+     setQueueIndex(nextIdx);
++    if (nextTrack.id === currentSong?.id) {
++      replayCurrent();
++      return;
++    }
+     setCurrentSong(nextTrack);
+     setDuration(nextTrack.duration || 220);
+     setProgress(0);
+@@ -269,8 +280,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+     }
+   };
+ 
+-  nextSongRef.current = handleNext;
+-  const nextSong = handleNext;
++  // Track finished by itself: only here does repeat-one apply
++  const songEnded = () => {
++    if (repeat === 'one' && currentSong) replayCurrent();
++    else nextSong();
++  };
++  songEndedRef.current = songEnded;
+ 
+   const prevSong = () => {
+     if (progress > 4) {
+@@ -281,6 +296,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+     const prevIdx = (queueIndex - 1 + queue.length) % queue.length;
+     const prevTrack = queue[prevIdx];
+     setQueueIndex(prevIdx);
++    if (prevTrack.id === currentSong?.id) {
++      replayCurrent();
++      return;
++    }
+     setCurrentSong(prevTrack);
+     setDuration(prevTrack.duration || 220);
+     setProgress(0);
+@@ -361,6 +380,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
+         addToQueue,
+         togglePlay,
+         nextSong,
++        songEnded,
+         prevSong,
+         seekTo,
+         setProgress,
+diff --git a/src/context/PlayerContext.types.ts b/src/context/PlayerContext.types.ts
+index 626184d..c174cba 100644
+--- a/src/context/PlayerContext.types.ts
++++ b/src/context/PlayerContext.types.ts
+@@ -59,6 +59,7 @@ export interface PlayerContextType {
+   addToQueue: (song: Song) => void;
+   togglePlay: () => void;
+   nextSong: () => void;
++  songEnded: () => void;
+   prevSong: () => void;
+   seekTo: (seconds: number) => void;
+   setProgress: (p: number) => void;
+diff --git a/src/index.css b/src/index.css
+index a4e4266..db21677 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -76,8 +76,8 @@
+       rgba(255, 255, 255, 0.07) 52%,
+       rgba(255, 255, 255, 0.12) 100%
+     );
+-    backdrop-filter: blur(36px) saturate(195%) brightness(1.04);
+     -webkit-backdrop-filter: blur(36px) saturate(195%) brightness(1.04);
++    backdrop-filter: blur(36px) saturate(195%) brightness(1.04);
+     border: 1px solid rgba(255, 255, 255, 0.25);
+     box-shadow:
+       0 14px 36px rgba(0, 0, 0, 0.18),
+@@ -96,8 +96,8 @@
+       rgba(255, 255, 255, 0.09) 55%,
+       rgba(255, 255, 255, 0.15) 100%
+     );
+-    backdrop-filter: blur(52px) saturate(210%) brightness(1.06);
+     -webkit-backdrop-filter: blur(52px) saturate(210%) brightness(1.06);
++    backdrop-filter: blur(52px) saturate(210%) brightness(1.06);
+     border: 1px solid rgba(255, 255, 255, 0.32);
+     box-shadow:
+       0 22px 54px rgba(0, 0, 0, 0.24),
+@@ -116,8 +116,8 @@
+       rgba(255, 255, 255, 0.11) 50%,
+       rgba(255, 255, 255, 0.18) 100%
+     );
+-    backdrop-filter: blur(64px) saturate(220%) brightness(1.05);
+     -webkit-backdrop-filter: blur(64px) saturate(220%) brightness(1.05);
++    backdrop-filter: blur(64px) saturate(220%) brightness(1.05);
+     border: 1px solid rgba(255, 255, 255, 0.36);
+     box-shadow:
+       0 26px 68px rgba(0, 0, 0, 0.34),
+@@ -136,8 +136,8 @@
+       rgba(255, 255, 255, 0.06) 60%,
+       rgba(255, 255, 255, 0.11) 100%
+     );
+-    backdrop-filter: blur(30px) saturate(190%);
+     -webkit-backdrop-filter: blur(30px) saturate(190%);
++    backdrop-filter: blur(30px) saturate(190%);
+     border: 1px solid rgba(255, 255, 255, 0.22);
+     transition:
+       transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+@@ -167,8 +167,8 @@
+   /* Liquid Glass Interactive Pill Buttons */
+   .liquid-pill {
+     background: rgba(255, 255, 255, 0.14);
+-    backdrop-filter: blur(24px) saturate(180%);
+     -webkit-backdrop-filter: blur(24px) saturate(180%);
++    backdrop-filter: blur(24px) saturate(180%);
+     border: 1px solid rgba(255, 255, 255, 0.26);
+     box-shadow:
+       0 4px 12px rgba(0, 0, 0, 0.12),
+@@ -323,8 +323,8 @@
+     rgba(16, 185, 129, 0.16) 50%,
+     rgba(110, 231, 183, 0.26) 100%
+   );
+-  backdrop-filter: blur(64px) saturate(200%) brightness(1.05);
+   -webkit-backdrop-filter: blur(64px) saturate(200%) brightness(1.05);
++  backdrop-filter: blur(64px) saturate(200%) brightness(1.05);
+   border: 1px solid rgba(167, 243, 208, 0.42);
+   box-shadow:
+     0 26px 68px rgba(0, 0, 0, 0.3),
+diff --git a/src/pages/Playlists.tsx b/src/pages/Playlists.tsx
+index fb6a23f..6939b54 100644
+--- a/src/pages/Playlists.tsx
++++ b/src/pages/Playlists.tsx
+@@ -54,7 +54,8 @@ export default function Playlists() {
+     try {
+       const q = selectedPlaylist.youtubeQuery || `${selectedPlaylist.name} songs`;
+       const res = await YouTubeService.search(q, 10);
+-      if (res.songs.length > 0) {
++      // Offline results are unrelated saved songs — don't mix them into the playlist
++      if (!res.fromFallback && res.songs.length > 0) {
+         appendSongsToPlaylist(selectedPlaylist.id, res.songs);
+       }
+     } finally {
+@@ -184,7 +185,7 @@ export default function Playlists() {
+                 value={addSearchQuery}
+                 onChange={e => setAddSearchQuery(e.target.value)}
+                 placeholder="Search YouTube track to add…"
+-                className="flex-1 bg-transparent outline-none text-sm text-white placeholder-white/55"
++                className="flex-1 min-w-0 bg-transparent outline-none text-sm text-white placeholder-white/55"
+               />
+             </div>
+             <button
+diff --git a/src/pages/Search.tsx b/src/pages/Search.tsx
+index e58eac7..e5da348 100644
+--- a/src/pages/Search.tsx
++++ b/src/pages/Search.tsx
+@@ -35,7 +35,7 @@ export default function Search() {
+           value={globalSearchQuery}
+           onChange={e => setGlobalSearchQuery(e.target.value)}
+           placeholder="Type song, artist, album, lyric, or paste YouTube URL…"
+-          className="flex-1 bg-transparent outline-none text-white placeholder-white/55 text-base py-1.5"
++          className="flex-1 min-w-0 bg-transparent outline-none text-white placeholder-white/55 text-base py-1.5"
+         />
+         {globalSearchQuery && (
+           <button
+diff --git a/src/pages/YouTubeHub.tsx b/src/pages/YouTubeHub.tsx
+index b6bf227..d0657f6 100644
+--- a/src/pages/YouTubeHub.tsx
++++ b/src/pages/YouTubeHub.tsx
+@@ -112,7 +112,7 @@ export default function YouTubeHub() {
+               value={manualInput}
+               onChange={e => setManualInput(e.target.value)}
+               placeholder="Type any YouTube song, singer, movie album, or paste https://youtu.be/… link"
+-              className="flex-1 bg-transparent outline-none text-sm sm:text-base text-white placeholder-white/55"
++              className="flex-1 min-w-0 bg-transparent outline-none text-sm sm:text-base text-white placeholder-white/55"
+             />
+           </div>
+           <button
+diff --git a/src/services/MusicService.ts b/src/services/MusicService.ts
+index a2d9777..d1c2f5f 100644
+--- a/src/services/MusicService.ts
++++ b/src/services/MusicService.ts
+@@ -1,6 +1,8 @@
+ import type { Song, Album, Playlist } from '../models/types';
+ import { mockSongs, mockAlbums, mockPlaylists } from '../data/mockData';
+ 
++const FAV_SONGS_KEY = 'muci_favorite_songs_v1';
++
+ export class MusicService {
+   private static dynamicSongsMap = new Map<string, Song>();
+ 
+@@ -41,6 +43,20 @@ export class MusicService {
+       .filter((s): s is Song => Boolean(s));
+   }
+ 
++  // Songs found through search only live in memory, so favourites keep their own copy
++  static saveFavoriteSongs(favoriteIds: string[]) {
++    localStorage.setItem(FAV_SONGS_KEY, JSON.stringify(this.getFavorites(favoriteIds)));
++  }
++
++  static restoreFavoriteSongs() {
++    try {
++      const saved = JSON.parse(localStorage.getItem(FAV_SONGS_KEY) || '[]');
++      if (Array.isArray(saved)) this.registerSongs(saved);
++    } catch {
++      // unreadable copy: the favourites list itself still loads
++    }
++  }
++
+   static getSongById(id: string): Song | undefined {
+     return mockSongs.find(s => s.id === id) || this.dynamicSongsMap.get(id);
+   }
+diff --git a/src/services/VoiceService.ts b/src/services/VoiceService.ts
+index aea0139..a6d8048 100644
+--- a/src/services/VoiceService.ts
++++ b/src/services/VoiceService.ts
+@@ -76,16 +76,16 @@ export class VoiceService {
+     const lower = text.toLowerCase().trim();
+ 
+     // Music control commands
+-    if (/^(next|skip|aage|agla)/.test(lower)) return { type: 'next' };
+-    if (/^(previous|prev|pichla|peeche|back)/.test(lower)) return { type: 'prev' };
+-    if (/^(pause|stop|ruko|ruk)/.test(lower)) return { type: 'pause' };
+-    if (/^(resume|play|chala|baja|continue)/.test(lower) && lower.split(' ').length <= 2) return { type: 'resume' };
++    if (/^(next|skip|aage|agla)\b/.test(lower)) return { type: 'next' };
++    if (/^(previous|prev|pichla|peeche|back)\b/.test(lower)) return { type: 'prev' };
++    if (/^(pause|stop|ruko|ruk)\b/.test(lower)) return { type: 'pause' };
++    if (/^(resume|continue|play|chalao?|bajao?)( (music|song|gaana|gana|do))?$/.test(lower)) return { type: 'resume' };
+     if (/volume.*(up|increase|badha|zyada|loud)/.test(lower)) return { type: 'volume_up' };
+     if (/volume.*(down|decrease|kam|less|quiet|low)/.test(lower)) return { type: 'volume_down' };
+-    if (/shuffle|mix|random/.test(lower)) return { type: 'shuffle' };
++    if (/\b(shuffle|mix|random)\b/.test(lower)) return { type: 'shuffle' };
+ 
+     // "Play X" → search for X
+-    const playMatch = lower.match(/^(play|baja|chala|suna|sunao)\s+(.+)/);
++    const playMatch = lower.match(/^(play|bajao?|chalao?|sunao?)\s+(.+)/);
+     if (playMatch) return { type: 'play', query: playMatch[2] };
+ 
+     // "Search for X" / "Find X"
+@@ -134,6 +134,7 @@ export class VoiceService {
+     };
+ 
+     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
++      if (event.error === 'aborted') return; // we stopped it ourselves
+       if (event.error === 'no-speech') {
+         onError('Kuch suna nahi — dobara bolo!');
+       } else if (event.error === 'not-allowed' || event.error === 'permission-denied') {
+diff --git a/vite.config.ts b/vite.config.ts
+index b9fd874..d625719 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
+ import tailwindcss from '@tailwindcss/vite'
+ 
+ export default defineConfig({
++  // Relative asset paths: the site is hosted under /muci/ on GitHub Pages, not at the domain root
++  base: './',
+   plugins: [
+     react(),
+     tailwindcss(),
